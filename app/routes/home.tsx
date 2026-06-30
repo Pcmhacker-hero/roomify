@@ -1,7 +1,10 @@
 import type { Route } from "./+types/home";
 import  NavBar  from '../../component/NavBar';
 import { ArrowRight, ClockAlert, Layers, Clock } from "lucide-react";
+import Upload from "../../component/Upload";
 import Button from "../../component/ui/Button";
+import { useNavigate } from "react-router";
+import { STORAGE_PATHS } from "../../lib/constants";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -11,6 +14,18 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  const handleUploadComplete = (base64Data: string) => {
+    const id = Date.now().toString();
+    try {
+      localStorage.setItem(`${STORAGE_PATHS.SOURCES}_${id}`, base64Data);
+    } catch (e) {
+      console.error("Failed to save image to local storage", e);
+    }
+    navigate(`/visualizer/${id}`);
+  };
+
   return <div className="home">
     <NavBar/>
     <section className="hero">
@@ -46,7 +61,7 @@ export default function Home() {
                 <p>Supports png, jpg, formates up to 10MB</p>
               </div>
 
-              <p>Upload Images</p>
+              <Upload onComplete={handleUploadComplete}/>
             </div>
 
         </div>
