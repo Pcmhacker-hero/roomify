@@ -1,5 +1,5 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import  NavBar  from '../../component/NavBar';
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -9,5 +9,8 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
-  return <Welcome />;
+  return <div>
+    <NavBar/>
+    <h1 className="text-3xl font-bold underline">Home</h1>;
+  </div>
 }
