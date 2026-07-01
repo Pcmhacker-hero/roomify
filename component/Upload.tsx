@@ -11,10 +11,25 @@ const Upload = ({ onComplete }: UploadProps) =>{
     const[Dragging,setIsDragging] = useState(false);
     const[progress,setProgress] = useState(0);
     const[file,setFile] = useState<File | null>(null);
+    const[error,setError] = useState<string | null>(null);
     const { isSignedIn } = useOutletContext<AuthContext>()
 
     const processFile = (selectedFile: File) => {
         if (!isSignedIn) return;
+        setError(null);
+
+        const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+        if (!validTypes.includes(selectedFile.type)) {
+            setError("Invalid file type. Only PNG and JPG are allowed.");
+            return;
+        }
+
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (selectedFile.size > maxSize) {
+            setError("File size exceeds the 10MB limit.");
+            return;
+        }
+
         setFile(selectedFile);
         setProgress(0);
 
@@ -91,7 +106,11 @@ const Upload = ({ onComplete }: UploadProps) =>{
                                     {!isSignedIn ? 'Please sign in to upload' : 'Click to upload or drag and drop'}
                                 </p>
                                 <p className="text-[14px] text-black mt-1">
-                                    Supports PNG, JPG, and JPEG formats up to 10MB.
+                                    {error ? (
+                                        <span className="text-red-500">{error}</span>
+                                    ) : (
+                                        "Supports PNG, JPG, and JPEG formats up to 10MB."
+                                    )}
                                 </p>
                             </div>
                         </div>
