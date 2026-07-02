@@ -33,12 +33,12 @@ const NavBar = () => {
                     </div>
 
                     <ul className="links">
-                        <a href="#">Products</a>
-                        <a href="#">Pricing</a>
-                        <a href="#">Solutions</a>
-                        <a href="#">Resources</a>
-                        <a href="#">Customers</a>
-                        <a href="#">Company</a>
+                        <li><a href="#">Products</a></li>
+                        <li><a href="#">Pricing</a></li>
+                        <li><a href="#">Solutions</a></li>
+                        <li><a href="#">Resources</a></li>
+                        <li><a href="#">Customers</a></li>
+                        <li><a href="#">Company</a></li>
                     </ul>
                 </div>
                 <div className="actions">

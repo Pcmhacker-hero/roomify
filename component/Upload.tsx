@@ -80,19 +80,20 @@ const Upload = ({ onComplete }: UploadProps) =>{
         if (e.target.files && e.target.files.length > 0) {
             processFile(e.target.files[0]);
         }
+        
+        e.target.value = '';
     };
 
     return (
         <div className="upload">
-            <div className="dropzone">
-                {!file ? (
-                    <div 
-                        className={`dropzone ${Dragging ? 'is-dragging' : ''}`}
-                        onDragOver={onDragOver}
-                        onDragLeave={onDragLeave}
-                        onDrop={onDrop}
-                    >
-                        <input 
+            {!file ? (
+                <div 
+                    className={`dropzone ${Dragging ? 'is-dragging' : ''}`}
+                    onDragOver={onDragOver}
+                    onDragLeave={onDragLeave}
+                    onDrop={onDrop}
+                >
+                    <input 
                             type="file" 
                             className="drop-input" 
                             accept=".png,.jpg,.jpeg" 
@@ -138,7 +139,6 @@ const Upload = ({ onComplete }: UploadProps) =>{
                         </div>
                     </div>
                 )}
-            </div>
         </div>
     )
 }

@@ -1,106 +1,158 @@
 import type { Route } from "./+types/home";
-import  NavBar  from '../../component/NavBar';
-import { ArrowRight, ClockAlert, Layers, Clock } from "lucide-react";
-import Upload from "../../component/Upload";
+import NavBar from "../../component/NavBar";
+import { ArrowRight, ArrowUpRight, Clock, Layers } from "lucide-react";
 import Button from "../../component/ui/Button";
+import Upload from "../../component/Upload";
 import { useNavigate } from "react-router";
-import { STORAGE_PATHS } from "../../lib/constants";
+import { useEffect, useRef, useState } from "react";
+import { createProject, getProjects } from "../../lib/puter.action";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Roomify — AI Floor Plan Visualizer" },
+    { name: "description", content: "Upload your floor plan and get a stunning photorealistic 3D render powered by AI." },
   ];
 }
 
 export default function Home() {
-  const navigate = useNavigate();
+    const navigate = useNavigate();
+    const [projects, setProjects] = useState<DesignItem[]>([]);
+    const isCreatingProjectRef = useRef(false);
 
-  const handleUploadComplete = (base64Data: string) => {
-    const id = Date.now().toString();
-    try {
-      localStorage.setItem(`${STORAGE_PATHS.SOURCES}_${id}`, base64Data);
-    } catch (e) {
-      console.error("Failed to save image to local storage", e);
+    const handleUploadComplete = async (base64Image: string) => {
+        try {
+            if(isCreatingProjectRef.current) return false;
+            isCreatingProjectRef.current = true;
+            const newId = Date.now().toString();
+            const name = `Residence ${newId}`;
+
+            const newItem: DesignItem = {
+                id: newId,
+                name,
+                sourceImage: base64Image,
+                renderedImage: undefined,
+                timestamp: Date.now()
+            }
+
+            // Try to save the project, but don't block navigation on failure
+            let saved: DesignItem | null | undefined = null;
+            try {
+                saved = await createProject({ item: newItem, visibility: 'private' });
+            } catch (e) {
+                console.warn("Project creation failed, navigating with local data:", e);
+            }
+
+            if (saved) {
+                setProjects((prev) => [saved!, ...prev]);
+            }
+
+            // Always navigate — use saved data if available, otherwise use local data
+            navigate(`/visualizer/${newId}`, {
+                state: {
+                    initialImage: saved?.sourceImage || base64Image,
+                    initialRendered: saved?.renderedImage || null,
+                    name
+                }
+            });
+
+            return true;
+        } finally {
+            isCreatingProjectRef.current = false;
+        }
     }
-    navigate(`/visualizer/${id}`);
-  };
 
-  return <div className="home">
-    <NavBar/>
-    <section className="hero">
-      <div className="announce">
-        <div className="dot">
-          <div className="pulse"></div>
-        </div>
-        <p>Introducing Roomify 2.0</p>
-        </div>
+    useEffect(() => {
+        const fetchProjects = async () => {
+            const items = await getProjects();
+            setProjects(items)
+        }
 
-        <h1>Build beautiful spaces at the speed of thought with Roomify</h1>
+        fetchProjects();
+    }, []);
 
-        <p className="subtitle">
-          Roomity 1s an Al-tirst design environment that helps you visualize, render, and ship architectural projects faster than ever.
-        </p>
+  return (
+      <div className="home">
+          <NavBar />
 
-        <div className="actions">
-          <a href="#upload" className="cta">
-            Start Building <ArrowRight className="icon"/>
-          </a>
-
-          <Button variant="outline" size="lg" className="demo">Watch Demo</Button>
-        </div>
-
-        <div id="upload" className="upload-shell">
-          <div className="grid-overlay"/>
-            <div className="upload-card">
-              <div className="upload-head">
-                <div className="upload-icon">
-                  <Layers className="icon"/>
-                </div>
-                <h3 >Upload your floor plan</h3>
-                <p>Supports png, jpg, formates up to 10MB</p>
+          <section className="hero">
+              <div className="announce">
+                  <div className="dot">
+                      <div className="pulse"></div>
+                  </div>
+                  <p>Introducing Roomify 2.0</p>
               </div>
 
-              <Upload onComplete={handleUploadComplete}/>
-            </div>
+              <h1>Build beautiful spaces at the speed of thought with Roomify</h1>
 
-        </div>
-    </section>
+              <p className="subtitle">
+                  Roomify is an AI-first design environment that helps you visualize, render, and ship architectural projects faster than ever.
+              </p>
 
-    <section className="projects">
-      <div className="section-inner">
-        <div className="section-head">
-          <div className="copy">
-            <h2>Projects</h2>
-            <p>Your latest work and shared community projects, all in one place</p>
-          </div>
-        </div>
+              <div className="actions">
+                  <a href="#upload" className="cta">
+                      Start Building <ArrowRight className="icon" />
+                  </a>
 
-        <div className="projects-grid">
-          <div className="project-card group">
-            <div className="preview">
-              <img src="https://roomify-mlhuk267-dfwu1i.puter.site/projects/1770803585402/rendered.png" alt="Project" />
-              <div className="badge"> 
-                <span>Community</span>
+                  <Button variant="outline" size="lg" className="demo">
+                      Watch Demo
+                  </Button>
               </div>
-            </div>
 
-            <div className="card-body">
-              <div>
-                <h3>Project Pcm</h3>
+              <div id="upload" className="upload-shell">
+                <div className="grid-overlay" />
 
-                <div className="meta">
-                  <Clock size={12}/>
-                  <span>{new Date('30.05.2026').toLocaleDateString()}</span>
-                  <span>By Prakash</span>
-                </div>
+                  <div className="upload-card">
+                      <div className="upload-head">
+                          <div className="upload-icon">
+                              <Layers className="icon" />
+                          </div>
+
+                          <h3>Upload your floor plan</h3>
+                          <p>Supports JPG, PNG, formats up to 10MB</p>
+                      </div>
+
+                      <Upload onComplete={handleUploadComplete} />
+                  </div>
               </div>
-            </div>
-          </div>
-        </div>
+          </section>
+
+          <section className="projects">
+              <div className="section-inner">
+                  <div className="section-head">
+                      <div className="copy">
+                          <h2>Projects</h2>
+                          <p>Your latest work and shared community projects, all in one place.</p>
+                      </div>
+                  </div>
+
+                  <div className="projects-grid">
+                      {projects.map(({id, name, renderedImage, sourceImage, timestamp}) => (
+                          <div key={id} className="project-card group" onClick={() => navigate(`/visualizer/${id}`)}>
+                              <div className="preview">
+                                  <img src={renderedImage || sourceImage} alt="Project" />
+                                  <div className="badge">
+                                      <span>Community</span>
+                                  </div>
+                              </div>
+
+                              <div className="card-body">
+                                  <div>
+                                      <h3>{name}</h3>
+                                      <div className="meta">
+                                          <Clock size={12} />
+                                          <span>{new Date(timestamp).toLocaleDateString()}</span>
+                                          <span>By Prakash</span>
+                                      </div>
+                                  </div>
+                                  <div className="arrow">
+                                      <ArrowUpRight size={18} />
+                                  </div>
+                              </div>
+                          </div>
+                      ))}
+                  </div>
+              </div>
+          </section>
       </div>
-
-    </section>
-
-  </div>
+  )
 }
